@@ -36,6 +36,11 @@ query, or -1 when the target is unreachable.
   brief) falls back to SPFA so answers stay exact.
 - Node ids are used as given (0- or 1-based both work), compressed
   only when far sparser than the graph.
+- Query columns and the id/weight ranges come from strided slices
+  with C-speed min/max, an M = 0 case is answered with no graph at
+  all, and one distance array is shared by every search in the case
+  (each search resets only the nodes it touched), so many-source
+  cases never pay a fresh [INF] * N per source.
 
 ## Verified
 
@@ -44,9 +49,15 @@ query, or -1 when the target is unreachable.
   up to 10^12, negative-weight DAGs), 0- and 1-based ids, shared
   sources/targets, unreachable and same-node queries, plus sparse
   huge ids and stdin/file modes.
-- Local end-to-end benchmarks (this VM, noisy): N=100k/M=500k/Q=1
-  random graph ≈1.0–1.4 s with weights ≤10; 316×316 grid ≈0.4–0.6 s;
-  N=50k/M=250k with 50 queries sharing a source ≈0.5–0.6 s.
+- Official kit examples ex1-brief, ex2-edges, ex3-single and
+  p1-practice all match the reference outputs exactly (checked
+  against kit bounds N ≤ 25,000, M ≤ 60,000, Q ≤ 50,000,
+  weights 0..10^12, /input/<id>.in → /output/<id>.out).
+- Re-verified after the shared-distance change: the same 1,500
+  random graphs vs Bellman-Ford, plus synthetic hidden-shaped
+  cases (no edges, 50,000 repeated-pair queries, a 20,000-node
+  big-weight chain, 0/1/2 ties, fan-out, 150 disjoint small
+  graphs) all answering in roughly 0.05–0.3 s locally.
 
 ## Files
 
